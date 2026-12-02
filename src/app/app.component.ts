@@ -32,6 +32,7 @@ export class AppComponent implements OnInit {
   readonly router = inject(Router);
   private readonly titleService = inject(Title);
   private readonly meta = inject(Meta);
+  get loginPage(): boolean { return this.router.url.split(/[?#]/)[0] === '/login'; }
   get publicPage(): boolean { return ['/','/chi-siamo','/privacy','/cookies','/contatti'].includes(this.router.url.split(/[?#]/)[0]); }
   ngOnInit(): void {
     this.analytics.start();

@@ -1,6 +1,6 @@
-<div class="desktop-app" [class.desktop-app--public]="publicPage"><router-outlet (activate)="onRouteActivate($event)" (deactivate)="activeShell = null"></router-outlet></div>
-<section class="desktop-only-notice" [class.desktop-only-notice--public]="publicPage" aria-labelledby="desktop-only-title">
-    <button type="button" class="mobile-quotation" [disabled]="activeShell?.isImportingYahooPrices" (click)="updateMobileQuotations($event)">
+<div class="desktop-app" [class.desktop-app--public]="publicPage || loginPage"><router-outlet (activate)="onRouteActivate($event)" (deactivate)="activeShell = null"></router-outlet></div>
+<section class="desktop-only-notice" [class.desktop-only-notice--public]="publicPage || loginPage" aria-labelledby="desktop-only-title">
+    <button *ngIf="activeShell?.isAdmin" type="button" class="mobile-quotation" [disabled]="activeShell?.isImportingYahooPrices" (click)="updateMobileQuotations($event)">
       <span class="mobile-quotation-fill" [style.width.%]="activeShell?.yahooPricesProgress"></span>
       <span class="mobile-quotation-label">{{ activeShell?.isImportingYahooPrices ? ('Aggiorna quotazioni · ' + (activeShell?.yahooPricesProgress | number:'1.0-0') + '%') : 'Aggiorna quotazioni' }}</span>
     </button>
