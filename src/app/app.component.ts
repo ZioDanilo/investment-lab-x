@@ -1,5 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { NgIf } from '@angular/common';
+import { NgIf, DecimalPipe } from '@angular/common';
+import { AppShellComponent } from './app-shell.component';
+import { ActionConfirmationComponent } from './shared/components/action-confirmation/action-confirmation.component';
 import { AnalyticsService } from './core/services/analytics.service';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -8,11 +10,15 @@ import { filter } from 'rxjs';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NgIf],
+  imports: [RouterOutlet, NgIf, DecimalPipe, ActionConfirmationComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
 export class AppComponent implements OnInit {
+  activeShell: AppShellComponent | null = null;
+  onRouteActivate(component: unknown): void {
+    this.activeShell = component instanceof AppShellComponent ? component : null;
+  }
   readonly analytics = inject(AnalyticsService);
   readonly router = inject(Router);
   private readonly titleService = inject(Title);
