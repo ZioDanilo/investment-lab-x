@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { NgIf, DecimalPipe } from '@angular/common';
 import { AppShellComponent } from './app-shell.component';
 import { ActionConfirmationComponent } from './shared/components/action-confirmation/action-confirmation.component';
+import { ActionConfirmationService } from './core/services/action-confirmation.service';
 import { AnalyticsService } from './core/services/analytics.service';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -18,6 +19,14 @@ export class AppComponent implements OnInit {
   activeShell: AppShellComponent | null = null;
   onRouteActivate(component: unknown): void {
     this.activeShell = component instanceof AppShellComponent ? component : null;
+  }
+  private readonly confirmation = inject(ActionConfirmationService);
+  updateMobileQuotations(event: Event): void {
+    if (this.activeShell?.isAdmin) {
+      void this.activeShell.importYahooPrices(event);
+      return;
+    }
+    this.confirmation.notify('Per aggiornare le quotazioni è necessario accedere come amministratore.');
   }
   readonly analytics = inject(AnalyticsService);
   readonly router = inject(Router);

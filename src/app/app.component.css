@@ -49,3 +49,7 @@ router-outlet {
 .mobile-quotation:disabled{cursor:wait}
 .mobile-quotation-fill{position:absolute;inset:0 auto 0 0;background:#245c7e;pointer-events:none;transition:width .1s linear}
 .mobile-quotation-label{position:relative}
+
+.desktop-only-notice{position:relative}
+.mobile-quotation{position:absolute;top:16px;left:50%;transform:translateX(-50%);width:min(calc(100% - 48px),540px);margin:0;z-index:1}
+@media (max-height:499px){.desktop-only-notice{padding-top:76px}}
