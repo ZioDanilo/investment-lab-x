@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../environments/environment';
 import { AfterViewInit, Component, HostListener, OnDestroy, inject } from '@angular/core';
-import { firstValueFrom, filter } from 'rxjs';
+import { firstValueFrom, filter, timeout } from 'rxjs';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { PortfolioSelectorComponent } from './shared/portfolio-selector/portfolio-selector.component';
 import { MoneyInputComponent } from './shared/inputs/money-input.component';
@@ -189,6 +189,64 @@ export class AppShellComponent implements OnDestroy, AfterViewInit {
   runSecondaryFeatureAction(): void { this.activeFeaturePage?.runSecondaryHeaderAction?.(); }
 
   profileMenuOpen = false;
+  hotfixRunning = false;
+  hotfixText = '';
+  hotfixCopyStatus = '';
+  get showHotfixHome(): boolean { return this.isAdmin && this.router.url.split('?')[0] === '/home'; }
+
+  async runHotfixDiagnosis(): Promise<void> {
+    if (!this.isAdmin || this.hotfixRunning) return;
+    this.hotfixRunning = true;
+    this.hotfixCopyStatus = '';
+    const base = environment.apiUrl + '/market-universe/v2';
+    const report: any = { startedAt: new Date().toISOString(), polls: [] };
+    const show = () => { this.hotfixText = JSON.stringify(report, null, 2); };
+    const safeError = (e: any) => ({ status: e?.status, code: e?.error?.code,
+      error: typeof e?.error?.error === 'object' ? e.error.error : String(e?.error?.error || e?.message || 'Unknown error').replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[redacted]').slice(0, 1000) });
+    show();
+    try {
+      try { report.before = await firstValueFrom(this.http.get<any>(base + '/hotfix-report').pipe(timeout(45000))); }
+      catch (e) { report.beforeError = safeError(e); }
+      show();
+      try {
+        report.start = await firstValueFrom(this.http.post<any>(base + '/hotfix-generate', {}).pipe(timeout(45000)));
+      } catch (e) { report.startError = safeError(e); return; }
+      show();
+      const runId = report.start?.data?.runId;
+      if (!runId) return;
+      const deadline = Date.now() + 20 * 60 * 1000;
+      while (Date.now() < deadline) {
+        try {
+          const result = await firstValueFrom(this.http.get<any>(base + '/hotfix-report').pipe(timeout(45000)));
+          report.latest = result;
+          const run = result?.data?.checks?.runs?.find?.((r: any) => r.run_id === runId);
+          const trace = result?.data?.trace;
+          const sample = { at: new Date().toISOString(), status: run?.status, progress: run?.generation_progress, stage: trace?.runId === runId ? trace.stage : null };
+          report.polls.push(sample);
+          if (report.polls.length > 120) report.polls.shift();
+          show();
+          if (run?.status === 'ACTIVE' || run?.status === 'FAILED' || (trace?.runId === runId && ['completed','failed','failure-status-update-failed'].includes(trace.stage))) break;
+        } catch (e) {
+          report.polls.push({ at: new Date().toISOString(), error: safeError(e) });
+          if (report.polls.length > 120) report.polls.shift();
+          show();
+        }
+        await new Promise(resolve => setTimeout(resolve, 5000));
+      }
+      if (Date.now() >= deadline) report.note = 'Polling limit reached; generation may still be running.';
+    } finally {
+      report.finishedAt = new Date().toISOString();
+      show();
+      this.hotfixRunning = false;
+      void this.refreshMarketUniverseGenerationStatus();
+    }
+  }
+
+  async copyHotfixDiagnosis(): Promise<void> {
+    try { await navigator.clipboard.writeText(this.hotfixText); this.hotfixCopyStatus = 'Copiato'; }
+    catch { this.hotfixCopyStatus = 'Seleziona il testo e premi Ctrl+C'; }
+  }
+
   isRegeneratingMarketUniverse = false;
   marketUniverseGenerationProgress = 0;
   private marketUniversePollTimeoutId: ReturnType<typeof setTimeout> | null = null;
