@@ -63,16 +63,7 @@
       <div class="mock-ad-slot mock-ad-slot--sidebar"><app-adsense-slot slot="2590507807" /></div>
     </aside>
     <app-ad-rail *ngIf="!showFeatureSidebar" class="mock-ad-home-stack" aria-label="Spazi pubblicitari" />
-    <section class="route-page" [class.tutorial-locked]="isTutorial"><section *ngIf="showHotfixHome" style="padding:16px;margin:12px 0;border:1px solid #888;border-radius:8px">
-      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;position:relative;z-index:2">
-        <button type="button" [disabled]="hotfixRunning" (click)="runHotfixDiagnosis()">{{ hotfixRunning ? 'Diagnosi in corso…' : 'Diagnostica Market Universe' }}</button>
-        <button type="button" [disabled]="!hotfixText" (click)="copyHotfixDiagnosis()">Copia report</button>
-        <span role="status">{{ hotfixCopyStatus }}</span>
-      </div>
-      <div *ngIf="hotfixText" style="margin-top:12px">
-        <textarea aria-label="Report diagnostica Market Universe" readonly [value]="hotfixText" style="display:block;width:100%;box-sizing:border-box;min-height:260px;margin-top:8px;font-family:monospace"></textarea>
-      </div>
-    </section><router-outlet (activate)="onFeatureActivate($event)"></router-outlet></section>
+    <section class="route-page" [class.tutorial-locked]="isTutorial"><router-outlet (activate)="onFeatureActivate($event)"></router-outlet></section>
   </main>
 </div>
 
