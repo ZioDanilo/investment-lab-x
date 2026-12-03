@@ -1,8 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { NgIf, DecimalPipe } from '@angular/common';
-import { AppShellComponent } from './app-shell.component';
+import { NgIf } from '@angular/common';
 import { ActionConfirmationComponent } from './shared/components/action-confirmation/action-confirmation.component';
-import { ActionConfirmationService } from './core/services/action-confirmation.service';
 import { AnalyticsService } from './core/services/analytics.service';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -11,28 +9,15 @@ import { filter } from 'rxjs';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, NgIf, DecimalPipe, ActionConfirmationComponent],
+  imports: [RouterOutlet, NgIf, ActionConfirmationComponent],
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
 export class AppComponent implements OnInit {
-  activeShell: AppShellComponent | null = null;
-  onRouteActivate(component: unknown): void {
-    this.activeShell = component instanceof AppShellComponent ? component : null;
-  }
-  private readonly confirmation = inject(ActionConfirmationService);
-  updateMobileQuotations(event: Event): void {
-    if (this.activeShell?.isAdmin) {
-      void this.activeShell.importYahooPrices(event);
-      return;
-    }
-    this.confirmation.notify('Per aggiornare le quotazioni è necessario accedere come amministratore.');
-  }
   readonly analytics = inject(AnalyticsService);
   readonly router = inject(Router);
   private readonly titleService = inject(Title);
   private readonly meta = inject(Meta);
-  get loginPage(): boolean { return this.router.url.split(/[?#]/)[0] === '/login'; }
   get publicPage(): boolean { return ['/','/chi-siamo','/privacy','/cookies','/contatti'].includes(this.router.url.split(/[?#]/)[0]); }
   ngOnInit(): void {
     this.analytics.start();

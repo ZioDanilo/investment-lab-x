@@ -825,3 +825,25 @@
 .profile-quotation-label{position:relative;z-index:1}
 .app-feature-action-row--quotations > .app-feature-action--quotations{cursor:wait;opacity:1}
 .app-feature-action-row--quotations > .app-feature-action--quotations:disabled{opacity:1}
+
+/* Compact authenticated navbar: reuse the desktop selector and profile permissions. */
+@media (max-width: 1100px) {
+  :host, .app-shell { height: 100dvh; }
+  .global-navbar { box-sizing: border-box; flex-wrap: nowrap; gap: 6px; min-height: 56px; padding: 6px 8px; }
+  .brand-group { min-width: 0; flex: 0 0 auto; }
+  .brand-group .brand-logo { height: clamp(24px, 5vw, 40px); max-width: min(18vw, 180px); }
+  .nav-links { order: 0; width: auto; flex: 1 1 0; flex-wrap: nowrap; justify-content: center; }
+  .nav-links > app-portfolio-selector { display: block; width: min(100%, 280px); min-width: 0; }
+  :host ::ng-deep .nav-links .portfolio-selector { display: flex; width: 100%; min-width: 0; }
+  :host ::ng-deep .nav-links .selector-trigger { box-sizing: border-box; width: 100%; min-width: 0; max-width: none; padding: 0 7px; gap: 3px; height: 40px; }
+  :host ::ng-deep .nav-links .selector-label { min-width: 0; font-size: .75rem; }
+  :host ::ng-deep .nav-links .selector-menu { box-sizing: border-box; left: 50%; transform: translateX(-50%); width: min(280px, 76vw); min-width: 0; max-height: 65dvh; overflow-y: auto; }
+  .nav-actions { flex: 0 0 auto; min-width: 0; }
+  .avatar-button { box-sizing: border-box; min-width: 0; max-width: 25vw; padding: 0 8px; height: 40px; }
+  .avatar-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile-dropdown { box-sizing: border-box; max-width: calc(100vw - 16px); max-height: 75dvh; overflow-y: auto; }
+  .route-content, .route-content--feature { overflow: auto; }
+  :host ::ng-deep app-home-page { height: auto; min-height: 100%; }
+  :host ::ng-deep app-home-page .home-shell { height: auto !important; }
+  :host ::ng-deep app-home-page .home-main { height: auto; }
+}
