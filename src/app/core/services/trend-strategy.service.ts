@@ -3,7 +3,7 @@ import { Injectable, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class TrendStrategyService {
   readonly strategies = [
-    'Media mobile 200 giorni', 'Time Series 12 mesi',
+    'Media mobile 200 giorni', 'Time Series 12-1',
     'Doppia media mobile 50/200', 'Momentum → World → XEON',
     'Momentum → XEON con rientro rapido', 'Trend Following + Volatility Targeting',
     'Momentum → World → XEON + Volatility Targeting'
