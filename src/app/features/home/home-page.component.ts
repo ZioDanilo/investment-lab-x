@@ -149,7 +149,7 @@ export class HomePageComponent implements OnInit, OnDestroy {
   private readonly trendLabels: Record<string, string> = {
     'sma-200': 'Media mobile 200 giorni',
     'dual-sma-50-200': 'Doppia media mobile 50/200',
-    'ts-momentum-12m': 'Time Series 12 mesi',
+    'ts-momentum-12m': 'Time Series 12-1',
     'momentum-world-xeon': 'Media mobile rapporto 100 giorni',
     'momentum-xeon-fast-reentry': 'Segno continuo 30 giorni'
   };
@@ -387,22 +387,23 @@ export class HomePageComponent implements OnInit, OnDestroy {
       return buy ? delta > 0 : delta < 0;
     }
     if (key === 'ts-momentum-12m') {
-      if (!primary.length) return false;
-      const target = new Date(primary[0].date + 'T12:00:00Z');
-      target.setUTCFullYear(target.getUTCFullYear() - 1);
-      const past = primary.find(q => q.date <= target.toISOString().slice(0, 10));
-      if (!past) return false;
-      const currentReturn = (primary[0].price / past.price - 1) * 100;
-      let benchmarkReturn = 0;
-      if (row.benchmarkIsin) {
-        const benchmark = histories.get(String(row.benchmarkIsin).toUpperCase()) || [];
-        if (!benchmark.length) return false;
-        const benchmarkDate = new Date(benchmark[0].date + 'T12:00:00Z');
-        benchmarkDate.setUTCFullYear(benchmarkDate.getUTCFullYear() - 1);
-        const benchmarkPast = benchmark.find(q => q.date <= benchmarkDate.toISOString().slice(0, 10));
-        if (!benchmarkPast) return false;
-        benchmarkReturn = (benchmark[0].price / benchmarkPast.price - 1) * 100;
-      }
+      const periodReturn = (quotes: typeof primary): number | null => {
+        if (!quotes.length) return null;
+        const target = new Date(quotes[0].date + 'T12:00:00Z');
+        if (Number.isNaN(target.getTime())) return null;
+        const recent = new Date(target);
+        const day = recent.getUTCDate();
+        recent.setUTCDate(1);
+        recent.setUTCMonth(recent.getUTCMonth() - 1);
+        recent.setUTCDate(Math.min(day, new Date(Date.UTC(recent.getUTCFullYear(), recent.getUTCMonth() + 1, 0)).getUTCDate()));
+        target.setUTCFullYear(target.getUTCFullYear() - 1);
+        const current = quotes.find(q => q.date <= recent.toISOString().slice(0, 10));
+        const past = quotes.find(q => q.date <= target.toISOString().slice(0, 10));
+        return current && past && current.date > past.date ? (current.price / past.price - 1) * 100 : null;
+      };
+      const currentReturn = periodReturn(primary);
+      const benchmarkReturn = row.benchmarkIsin ? periodReturn(histories.get(String(row.benchmarkIsin).toUpperCase()) || []) : 0;
+      if (currentReturn === null || benchmarkReturn === null) return false;
       return buy ? currentReturn > benchmarkReturn : currentReturn < benchmarkReturn;
     }
     if (primary.length < 200) return false;
