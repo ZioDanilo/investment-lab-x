@@ -21,7 +21,7 @@ interface Criterion {
 }
 const STRATEGIES = [
   { key: 'sma-200', label: 'Media mobile 200 gg' },
-  { key: 'ts-momentum-12m', label: 'Time Series 12 mesi' },
+  { key: 'ts-momentum-12m', label: 'Time Series 12-1' },
   { key: 'dual-sma-50-200', label: 'Doppia MM 50/200' },
   { key: 'momentum-world-xeon', label: 'Media mobile rapporto (100 gg)' },
   { key: 'momentum-xeon-fast-reentry', label: 'Segno continuo (30 gg)' },
@@ -123,10 +123,10 @@ const STRATEGIES = [
           <ng-container *ngIf="row.strategyKey === 'momentum-world-xeon'">
             <div class="metric metric--six" *ngFor="let i of [0,1,4]" [class.outcome--signal]="row.enabled && i===4 && ((signal==='sell' && row.sixValues[4]!==null && row.sixValues[4]!<0) || (signal==='buy' && row.sixValues[4]!==null && row.sixValues[4]!>0))" [attr.aria-label]="threeStateTitles[i]" (mouseenter)="showMetricTooltip($event,threeStateTitles[i])" (mousemove)="moveMetricTooltip($event)" (mouseleave)="hideMetricTooltip()">{{row.loading ? '—' : i===4 ? formatPercent(row.sixValues[i]===null ? null : row.sixValues[i]!*100) : formatRatio(row.sixValues[i])}}</div>
           </ng-container>
-          <div *ngIf="row.strategyKey !== 'momentum-world-xeon' && row.strategyKey !== 'momentum-xeon-fast-reentry'" class="metric" [attr.aria-label]="row.strategyKey === 'dual-sma-50-200' ? 'Media mobile 50 giorni' : row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12 mesi ETF' : 'Prezzo'" (mouseenter)="showMetricTooltip($event,row.strategyKey === 'dual-sma-50-200' ? 'Media mobile 50 giorni' : row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12 mesi ETF' : 'Prezzo')" (mousemove)="moveMetricTooltip($event)" (mouseleave)="hideMetricTooltip()">
+          <div *ngIf="row.strategyKey !== 'momentum-world-xeon' && row.strategyKey !== 'momentum-xeon-fast-reentry'" class="metric" [attr.aria-label]="row.strategyKey === 'dual-sma-50-200' ? 'Media mobile 50 giorni' : row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12-1 ETF' : 'Prezzo'" (mouseenter)="showMetricTooltip($event,row.strategyKey === 'dual-sma-50-200' ? 'Media mobile 50 giorni' : row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12-1 ETF' : 'Prezzo')" (mousemove)="moveMetricTooltip($event)" (mouseleave)="hideMetricTooltip()">
             {{row.loading ? '—' : row.strategyKey === 'ts-momentum-12m' ? formatPercent(annualReturn(row)) : formatPrice(row.price)}}
           </div>
-          <div *ngIf="row.strategyKey !== 'momentum-world-xeon' && row.strategyKey !== 'momentum-xeon-fast-reentry'" class="metric" [attr.aria-label]="row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12 mesi confronto' : 'Media mobile 200 giorni'" (mouseenter)="showMetricTooltip($event,row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12 mesi confronto' : 'Media mobile 200 giorni')" (mousemove)="moveMetricTooltip($event)" (mouseleave)="hideMetricTooltip()">
+          <div *ngIf="row.strategyKey !== 'momentum-world-xeon' && row.strategyKey !== 'momentum-xeon-fast-reentry'" class="metric" [attr.aria-label]="row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12-1 confronto' : 'Media mobile 200 giorni'" (mouseenter)="showMetricTooltip($event,row.strategyKey === 'ts-momentum-12m' ? 'Rendimento 12-1 confronto' : 'Media mobile 200 giorni')" (mousemove)="moveMetricTooltip($event)" (mouseleave)="hideMetricTooltip()">
             {{row.loading || row.benchmarkLoading ? '—' : row.strategyKey === 'ts-momentum-12m' ? formatPercent(row.benchmarkIsin ? row.benchmarkReturn : 0) : formatPrice(row.average)}}
           </div>
           <div *ngIf="row.strategyKey !== 'momentum-world-xeon' && row.strategyKey !== 'momentum-xeon-fast-reentry'" class="metric outcome" [class.outcome--signal]="row.enabled && ((signal === 'sell' && isNegative(row)) || (signal === 'buy' && isPositive(row)))" [attr.aria-label]="row.error || 'Differenza'" (mouseenter)="showMetricTooltip($event,row.error || 'Differenza')" (mousemove)="moveMetricTooltip($event)" (mouseleave)="hideMetricTooltip()">
@@ -642,7 +642,7 @@ export class TrendFollowingPageComponent implements OnDestroy {
         const rows=(Array.isArray(response?.data)?response.data:[])
           .filter((x:any)=>Number(x?.quotation)>0).sort((a:any,b:any)=>String(b.date).localeCompare(String(a.date)));
         if(row.strategyKey==='ts-momentum-12m'){
-          const pair=this.yearPrices(rows);row.price=pair?.current??null;row.average=pair?.past??null;
+          const pair=this.timeSeriesPrices(rows);row.price=pair?.current??null;row.average=pair?.past??null;
           if(!pair)row.error='Servono quotazioni risalenti ad almeno 12 mesi.';
         }else{
           if(rows.length<200)row.error='Servono almeno 200 quotazioni.';
@@ -654,13 +654,19 @@ export class TrendFollowingPageComponent implements OnDestroy {
       error:()=>{if(row.version===version){row.loading=false;row.error='Impossibile leggere le quotazioni.'}}
     });
   }
-  private yearPrices(rows:any[]):{current:number;past:number}|null{
+  private timeSeriesPrices(rows:any[]):{current:number;past:number}|null{
     if(!rows.length)return null;
     const latest=new Date(String(rows[0].date).slice(0,10)+'T12:00:00Z');
     if(Number.isNaN(latest.getTime()))return null;
+    const recent=new Date(latest);
+    const day=recent.getUTCDate();
+    recent.setUTCDate(1);
+    recent.setUTCMonth(recent.getUTCMonth()-1);
+    recent.setUTCDate(Math.min(day,new Date(Date.UTC(recent.getUTCFullYear(),recent.getUTCMonth()+1,0)).getUTCDate()));
     latest.setUTCFullYear(latest.getUTCFullYear()-1);
+    const current=rows.find(x=>String(x.date).slice(0,10)<=recent.toISOString().slice(0,10));
     const past=rows.find(x=>String(x.date).slice(0,10)<=latest.toISOString().slice(0,10));
-    return past?{current:Number(rows[0].quotation),past:Number(past.quotation)}:null;
+    return current&&past&&String(current.date).slice(0,10)>String(past.date).slice(0,10)?{current:Number(current.quotation),past:Number(past.quotation)}:null;
   }
   annualReturn(row:Criterion):number|null{return row.price!==null&&row.average!==null&&row.average>0&&!row.loading?(row.price/row.average-1)*100:null}
   private benchmarkValue(row:Criterion):number|null{return row.benchmarkIsin?row.benchmarkReturn:0}
@@ -711,7 +717,7 @@ export class TrendFollowingPageComponent implements OnDestroy {
       next:(res:any)=>{
         if(row.version!==version||row.benchmarkIsin!==isin)return;
         const rows=(Array.isArray(res?.data)?res.data:[]).filter((x:any)=>Number(x?.quotation)>0).sort((a:any,b:any)=>String(b.date).localeCompare(String(a.date)));
-        const pair=this.yearPrices(rows);row.benchmarkReturn=pair?(pair.current/pair.past-1)*100:null;row.benchmarkLoading=false;
+        const pair=this.timeSeriesPrices(rows);row.benchmarkReturn=pair?(pair.current/pair.past-1)*100:null;row.benchmarkLoading=false;
         if(!pair)row.error='Confronto: servono almeno 12 mesi di quotazioni.';
       },
       error:()=>{if(row.version===version){row.benchmarkLoading=false;row.error='Impossibile leggere il benchmark.'}}
@@ -779,7 +785,7 @@ export class TrendFollowingPageComponent implements OnDestroy {
       next:(res:any)=>{
         if(row.version!==version||row.benchmarkIsin!==isin)return;
         const quotes=(Array.isArray(res?.data)?res.data:[]).filter((x:any)=>Number(x?.quotation)>0).sort((a:any,b:any)=>String(b.date).localeCompare(String(a.date)));
-        const pair=this.yearPrices(quotes);row.benchmarkReturn=pair?(pair.current/pair.past-1)*100:null;row.benchmarkLoading=false;
+        const pair=this.timeSeriesPrices(quotes);row.benchmarkReturn=pair?(pair.current/pair.past-1)*100:null;row.benchmarkLoading=false;
         if(!pair)row.error='Confronto: servono almeno 12 mesi di quotazioni.';
       },
       error:()=>{if(row.version===version){row.benchmarkLoading=false;row.error='Impossibile leggere il benchmark.'}}
