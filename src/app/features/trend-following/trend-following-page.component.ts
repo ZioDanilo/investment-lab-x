@@ -439,14 +439,42 @@ export class TrendFollowingPageComponent implements OnDestroy {
   private lastQuotationVersion = this.quotationsUpdated.version();
   private refreshCalculatedValues(): void {
     for (const row of this.criteria) {
+      if (!row.isin || !this.isImplemented(row.strategyKey)) continue;
+      // Calculate on a detached row so existing metrics remain visible until
+      // all requests for this criterion have completed.
+      const wasLoading = row.loading || row.benchmarkLoading;
       this.clearRequests(row);
-      if (!row.isin) continue;
-      if (row.strategyKey === 'momentum-world-xeon' && row.benchmarkIsin) this.loadThreeStates(row);
-      else if (row.strategyKey === 'momentum-xeon-fast-reentry') this.loadContinuity(row);
+      const version = row.version;
+      const pending: Criterion = {
+        ...row, subscription: undefined, benchmarkSubscription: undefined,
+        sixValues: [null,null,null,null,null,null], price: null, average: null,
+        continuityCount: null, benchmarkReturn: null, error: ''
+      };
+      if (wasLoading) row.loading = true;
+      if (pending.strategyKey === 'momentum-world-xeon' && pending.benchmarkIsin) this.loadThreeStates(pending);
+      else if (pending.strategyKey === 'momentum-xeon-fast-reentry') this.loadContinuity(pending);
       else {
-        if (this.isImplemented(row.strategyKey)) this.loadQuote(row);
-        if (row.benchmarkIsin) this.loadRestoredBenchmark(row);
+        this.loadQuote(pending);
+        if (pending.benchmarkIsin) this.loadRestoredBenchmark(pending);
       }
+      const requests = [pending.subscription, pending.benchmarkSubscription].filter((sub): sub is Subscription => !!sub);
+      const group = new Subscription();
+      row.subscription = group;
+      row.benchmarkSubscription = undefined;
+      const apply = () => {
+        if (row.version !== version || group.closed || !this.criteria.includes(row) || requests.some(sub => !sub.closed)) return;
+        row.price = pending.price;
+        row.average = pending.average;
+        row.benchmarkReturn = pending.benchmarkReturn;
+        row.sixValues = pending.sixValues;
+        row.continuityCount = pending.continuityCount;
+        row.error = pending.error;
+        row.loading = false;
+        row.benchmarkLoading = false;
+      };
+      requests.forEach(sub => group.add(sub));
+      requests.forEach(sub => sub.add(apply));
+      apply();
     }
   }
 
