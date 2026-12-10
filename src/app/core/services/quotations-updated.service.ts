@@ -8,9 +8,9 @@ export class QuotationsUpdatedService {
 
   publish(): void {
     this.version.update(value => value + 1);
-    // Real portfolios and Trend Following refresh their data reactively;
+    // Real portfolios, Trend Following and Rebalance refresh their data reactively;
     // reloading here would discard the selected portfolio and current view.
-    if (window.location.pathname.startsWith('/portafogli') || window.location.pathname.startsWith('/trend-following')) return;
+    if (window.location.pathname.startsWith('/portafogli') || window.location.pathname.startsWith('/trend-following') || window.location.pathname.startsWith('/ribilanciamento') || window.location.pathname.startsWith('/rebalance')) return;
     // Other routes retain their existing full-refresh behavior.
     // Coalesce multiple successful updates into one reload and let progress UI finish.
     if (this.reloadPending) return;
