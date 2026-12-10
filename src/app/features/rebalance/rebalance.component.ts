@@ -67,6 +67,7 @@ export class RebalanceComponent {
   private targetRequestVersion = 0;
   readonly holdingsError = signal(false);
   private requestVersion = 0;
+  private loadedRealPortfolioId: string | null = null;
 
   // Display-only formatters: do not alter numeric signals, quotations or optimization inputs.
   private readonly moneyFormatter = new Intl.NumberFormat('de-DE', {style:'currency',currency:'EUR',useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2});
@@ -196,19 +197,21 @@ export class RebalanceComponent {
       this.quotationsUpdated.version();
       void refresh;
       const version = ++this.requestVersion;
-      this.holdings.set([]);
+      const samePortfolio = !!portfolio && this.loadedRealPortfolioId === portfolio.id;
+      if (!samePortfolio) { this.loadedRealPortfolioId = null; this.holdings.set([]); }
       this.holdingsError.set(false);
-      if (!portfolio) { this.loadingHoldings.set(false); return; }
-      this.loadingHoldings.set(true);
+      if (!portfolio) { this.loadedRealPortfolioId = null; this.loadingHoldings.set(false); return; }
+      if (!samePortfolio) this.loadingHoldings.set(true);
       const subscription = this.api.getRealPortfolioHoldings(portfolio.id).subscribe({
         next: (response: any) => {
           if (version !== this.requestVersion) return;
+          this.loadedRealPortfolioId = portfolio.id;
           this.holdings.set(Array.isArray(response?.data) ? response.data : []);
           this.loadingHoldings.set(false);
         },
         error: () => {
           if (version !== this.requestVersion) return;
-          this.holdings.set([]);
+          if (!samePortfolio) this.holdings.set([]);
           this.holdingsError.set(true);
           this.loadingHoldings.set(false);
         }
