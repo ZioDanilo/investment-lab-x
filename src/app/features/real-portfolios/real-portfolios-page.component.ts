@@ -400,7 +400,7 @@ export class RealPortfoliosPageComponent implements OnInit {
       const value=max-(max-min)*i/4;
       return {
         value:this.historyMode==='performance'?value.toFixed(1)+'%':
-          new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(value),
+          new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',useGrouping:true,maximumFractionDigits:0}).format(value),
         y:35+47.5*i
       };
     });
@@ -563,7 +563,7 @@ export class RealPortfoliosPageComponent implements OnInit {
     return Number.isFinite(q)&&Number.isFinite(p)?q*p:0;
   }
   formatOperationTotal(value:number):string {
-    return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(Number.isFinite(value)?value:0);
+    return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number.isFinite(value)?value:0);
   }
   private refreshPortfolioData(selectedId?:string):void {
     if(selectedId){
@@ -594,7 +594,7 @@ export class RealPortfoliosPageComponent implements OnInit {
         const rows=Array.isArray(res?.data)?res.data:[];
         const totalMarketValue=rows.reduce((sum:number,row:any)=>sum+(Number(row.marketValue)||0),0);
         const nf=new Intl.NumberFormat('it-IT',{minimumFractionDigits:0,maximumFractionDigits:8});
-        const eur=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
+        const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2});
         this.holdings=rows.map((row:any)=>{
           const gain=Number(row.gainLoss)||0;
           const gainPct=Number(row.gainLossPercent)||0;
@@ -621,7 +621,7 @@ export class RealPortfoliosPageComponent implements OnInit {
     });
   }
   formatCurrencyTrailing(value:number):string { return `${new Intl.NumberFormat('de-DE',{useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value)||0)} €`; }
-  formatCurrency(value:number):string { return new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value)||0); }
+  formatCurrency(value:number):string { return new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value)||0); }
   formatSignedPercent(value:number):string { const n=Number(value)||0; return `${n>0?'+':''}${new Intl.NumberFormat('it-IT',{minimumFractionDigits:1,maximumFractionDigits:1}).format(n)}%`; }
   valueTone(value:number):string { return value>0?'positive':value<0?'negative':'neutral'; }
   portfolioDisplayName(p:Portfolio):string {
@@ -635,7 +635,7 @@ export class RealPortfoliosPageComponent implements OnInit {
     this.api.getLatestRealPortfolioOperations(portfolio.id).subscribe({next:(res:any)=>{
       const rows=Array.isArray(res?.data)?res.data:[];
       const nf=new Intl.NumberFormat('it-IT',{minimumFractionDigits:0,maximumFractionDigits:8});
-      const eur=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
+      const eur=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR',useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2});
       const df=new Intl.DateTimeFormat('it-IT',{day:'numeric',month:'short',year:'numeric'});
       this.operations=rows.filter((o:any)=>o.operationType==='buy'||o.operationType==='sell').map((o:any)=>{
         const q=this.parseDecimal(o.quantity),p=this.parseDecimal(o.unitPrice);
