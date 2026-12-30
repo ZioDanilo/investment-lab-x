@@ -32,12 +32,30 @@
 
     <div class="main-grid">
       <app-ui-card title="Andamento del portafoglio" class="chart-card">
-        <div class="chart-tools"><div class="periods"><button [class.active]="historyMode==='performance'" (click)="setHistoryMode('performance')">Performance (%)</button><button [class.active]="historyMode==='value'" (click)="setHistoryMode('value')">Valore (€)</button></div><div class="periods"><button *ngFor="let period of ['1W','1M','3M','6M','1Y','3Y','5Y','MAX']" [class.active]="historyPeriod===period" (click)="setHistoryPeriod($any(period))">{{period}}</button></div></div>
+        <div class="chart-tools"><div class="periods"><button [class.active]="historyMode==='performance'" (click)="setHistoryMode('performance')">Performance (%)</button><button [class.active]="historyMode==='value'" (click)="setHistoryMode('value')">Valore (€)</button><button [class.active]="historyMode==='annual'" (click)="setHistoryMode('annual')">Annuale (%)</button></div><div class="periods" *ngIf="historyMode!=='annual'"><button *ngFor="let period of ['1W','1M','3M','6M','1Y','3Y','5Y','MAX']" [class.active]="historyPeriod===period" (click)="setHistoryPeriod($any(period))">{{period}}</button></div></div>
+        <ng-container *ngIf="historyMode==='annual'; else standardHistory">
+          <ng-container *ngIf="annualChart as chart">
+            <div class="chart-wrap annual-chart" *ngIf="chart.bars.length; else emptyAnnual">
+              <svg [attr.viewBox]="'0 0 '+chart.width+' 240'" role="img" aria-label="Rendimento TWR per anno solare" [style.min-width.px]="chart.width > 640 ? chart.width : null">
+                <line x1="45" [attr.x2]="chart.width-10" [attr.y1]="chart.zero" [attr.y2]="chart.zero" stroke="currentColor" opacity=".45"/>
+                <g *ngFor="let bar of chart.bars">
+                  <rect [attr.x]="bar.x-bar.w/2" [attr.y]="bar.y" [attr.width]="bar.w" [attr.height]="bar.h" rx="2" [attr.fill]="bar.value>=0?'#25e6b1':'#ff526c'"/>
+                  <text [attr.x]="bar.x" [attr.y]="bar.labelY" text-anchor="middle" [attr.fill]="bar.value>=0?'#25e6b1':'#ff526c'">{{bar.value | number:'1.1-1'}}%</text>
+                  <text [attr.x]="bar.x" y="229" text-anchor="middle" fill="currentColor">{{bar.label}}</text>
+                </g>
+              </svg>
+            </div>
+            <ng-template #emptyAnnual><div class="chart-wrap annual-empty">{{historyLoading?'Caricamento storico...':'Nessuna operazione disponibile'}}</div></ng-template>
+            <small>Rendimento TWR per anno solare; primo anno dalla nascita del portafoglio, anno corrente YTD. Valori basati sulle valutazioni disponibili.</small>
+          </ng-container>
+        </ng-container>
+        <ng-template #standardHistory>
         <div class="chart-wrap" *ngIf="visibleHistory.length"><app-line-chart [series]="series" [yTicks]="ticks" [plotLeft]="95" [plotRight]="620" viewBox="0 0 640 260"></app-line-chart></div><div *ngIf="!visibleHistory.length" class="chart-wrap" style="display:flex;align-items:center;justify-content:center;opacity:.7">{{historyLoading?'Caricamento storico...':'Nessuna operazione disponibile'}}</div><small *ngIf="visibleHistory.length && visibleHistory[visibleHistory.length-1].valuation!=='market'" style="opacity:.7">Valutazione giornaliera parzialmente stimata: quando mancano quotazioni storiche vengono utilizzati i prezzi delle operazioni disponibili.</small>
         <div class="months"><span *ngFor="let month of historyMonths">{{month}}</span></div>
         <div class="portfolio-chart-legend" *ngIf="visibleHistory.length" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;font-size:12px;color:#a9bdd5;margin-top:8px">
           <span *ngFor="let item of (historyMode==='value'?legend:[{label:'Performance TWR (%)',color:'#2586d9'}])"><i [style.background]="item.color" style="display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px"></i>{{item.label}}</span>
         </div>
+        </ng-template>
       </app-ui-card>
 
       <app-ui-card title="Composizione attuale">
