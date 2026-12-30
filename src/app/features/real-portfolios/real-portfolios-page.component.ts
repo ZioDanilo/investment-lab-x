@@ -352,7 +352,7 @@ export class RealPortfoliosPageComponent implements OnInit {
   ];
   history:Array<{date:string;month:string;marketValue:number|null;netContributions:number;performancePercent:number;valuation:string;estimatedPositions:number}>=[];
   historyPeriod:'1W'|'1M'|'3M'|'6M'|'1Y'|'3Y'|'5Y'|'MAX'='MAX';
-  historyMode:'value'|'performance'='performance';
+  historyMode:'value'|'performance'|'annual'='performance';
   historyLoading=false;
   get visibleHistory(){
     const days: Record<string, number> = { '1W': 7, '1M': 30, '3M': 91, '6M': 183, '1Y': 365, '3Y': 1095, '5Y': 1826, 'MAX': Infinity };
@@ -363,7 +363,29 @@ export class RealPortfoliosPageComponent implements OnInit {
     return this.history.filter(row=>row.date>=min);
   }
   setHistoryPeriod(period:'1W'|'1M'|'3M'|'6M'|'1Y'|'3Y'|'5Y'|'MAX'):void {this.historyPeriod=period;}
-  setHistoryMode(mode:'value'|'performance'):void {this.historyMode=mode;}
+  setHistoryMode(mode:'value'|'performance'|'annual'):void {this.historyMode=mode;}
+  get annualChart(){
+    const rows=this.history.filter(r=>r.valuation!=='incomplete' && Number.isFinite(r.performancePercent))
+      .slice().sort((a,b)=>a.date.localeCompare(b.date));
+    const years=new Map<string,typeof rows[number]>();
+    for(const row of rows) years.set(row.date.slice(0,4),row);
+    const entries=[...years.entries()];
+    const values:{year:string;value:number;label:string}[]=[];
+    for(let i=0;i<entries.length;i++){
+      const [year,end]=entries[i];
+      const start=i===0?1:1+entries[i-1][1].performancePercent/100;
+      if(start<=0 || (i>0 && Number(year)!==Number(entries[i-1][0])+1))continue;
+      const value=((1+end.performancePercent/100)/start-1)*100;
+      if(!Number.isFinite(value))continue;
+      values.push({year,value,label:year===(new Date()).getFullYear().toString()?year+' YTD':year});
+    }
+    const min=Math.min(0,...values.map(v=>v.value)),max=Math.max(0,...values.map(v=>v.value));
+    const span=Math.max(1,max-min),low=min-span*.15,high=max+span*.15;
+    const y=(v:number)=>200-(v-low)/(high-low)*170;
+    const width=Math.max(640,values.length*85+70),step=(width-70)/Math.max(1,values.length);
+    return {width,zero:y(0),bars:values.map((v,i)=>({...v,x:45+step*(i+.5),w:Math.min(48,step*.6),y:Math.min(y(v.value),y(0)),h:Math.abs(y(v.value)-y(0)),labelY:v.value>=0?y(v.value)-7:y(v.value)+14})),
+      ticks:[low,low+(high-low)/2,high].map(v=>({y:y(v),label:v.toFixed(1)+'%'}))};
+  }
   private loadHistory():void {
     const portfolio=this.portfolios[this.selected];
     if(!portfolio){this.history=[];return;}
